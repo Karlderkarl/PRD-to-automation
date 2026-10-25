@@ -9,6 +9,58 @@ heading and bump the contract version stated in that file.
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-10-25
+
+Ports the fixes of the pi sister project (`pi-governance-pipeline` 1.3.0 to 1.3.3) that apply to a
+generated Bash pipeline. The pi changes to roles that do not exist here (controller,
+`implement_master`, `implement_runs`), its wrapper `init`, case-colliding issue IDs and the
+machine-read YAML contract have no counterpart and are not ported; its 1.3.3 rule that several
+models are only a recommendation already holds here, since every step's model is chosen freely.
+
+### Contract
+- `references/contract.md` is now **contract version 1.3.0**.
+- M7: when a governance file is a symlink, the runtime check also covers every in-repository file it
+  points to on the base branch, chains followed. Before, `git diff` saw only the link, so an edit to
+  `AGENTS.md` through `CLAUDE.md -> AGENTS.md`, or to `docs/soul.md` through
+  `SOUL.md -> docs/soul.md`, passed the check. Every directory a target passes through must be a
+  plain directory on the base. A link that leaves the repository, dangles, passes through a
+  directory symlink, points at a directory or submodule, or loops cannot be verified and fails
+  closed at startup. A governance file not tracked on the base (for example a gitignored `CLAUDE.md`)
+  is invisible to git, so its content hash is recorded once at startup; a change fails the task and
+  stops the run. Write-capable prompts name the symlink targets as governance files too.
+
+### Fixed
+- `references/auto-develop-template.md`: `governance_paths` resolves the governance links from the
+  base tree (mode `120000`, one component at a time, at most 8 hops, no `realpath`), so a `..` after
+  a directory symlink cannot redirect the check; a target ending in `/` is refused.
+  `load_governance_paths` fills `GOV_PATHS` at startup and resolves again after a `refresh_base`
+  only when the base commit moved; `governance_untouched` uses it, and every git failure while
+  resolving is logged instead of reading as a governance edit. `snapshot_untracked_governance`
+  hashes governance files not tracked on the base once at startup. A `--dry-run` on a base without
+  a commit (automate Step 6 before the first commit) notes it instead of dying. `prompt_m7` lists
+  every governance path, so an implementer is told not to edit a symlink target.
+- `run_review` lost findings that were not numbered: `LGTM` followed by `FINDINGS: 2`, by a
+  bulleted `- [HIGH] file:line - …` line, or by the prompt's `N.` placeholder passed, and so did a
+  finding on the `LGTM` line itself (`LGTM - except 1. …`). The pass rule is now an allowlist: the
+  first line is exactly `LGTM` (optionally `.`, `!`, `(no changes)`), later lines may only be
+  `ADVISORY:` lines or `FINDINGS: 0`, and text before `LGTM` fails too. The verdict is evaluated
+  without a pipeline, because a negated `tail | grep -q` under `pipefail` passed on long replies
+  (SIGPIPE). The review prompt and `prompt-builders.md` state the same rule, and the prompt says
+  that N is replaced by 1, 2, 3.
+- `--issue` on a task blocked by a dependency, or one that failed, ended with exit 0 ("Completed 0").
+  It now exits 1; a task awaiting review, `--max-issues 0`, and batch runs still exit 0. The usage
+  text documents the exit status and that `--tmux-session` does not pass it on.
+
+### Changed
+- `references/audit.md`: the explicit-guard rule named a `process_task` function for the task-list
+  variant, which does not exist; that variant keeps `process_issue`.
+- `references/automate.md` checklist and `references/audit.md` Part B check the three fixes (the
+  symlink check and the pass rule as Critical, the `--issue` exit status as Advisory). Audit applies
+  them only to scripts whose header names contract 1.3.0 or later; an older script gets one
+  Advisory pointing to automate Sync.
+- README: the pi comparison table names the current pi review (three reviewers and a master review,
+  several providers recommended, no controller).
+
 ## [1.2.0] - 2026-09-23
 
 Closes the three gaps the 1.1.0 re-test left open: the prompt builders were the largest hand-written
@@ -315,6 +367,7 @@ section 6. No origin rule was dropped (`docs/parity.md`).
 The fixture `examples/auto-develop.payload-sample.sh` is a pre-refactor snapshot and is intentionally
 not re-synced; it still shows the origin behaviour, including the defects fixed above.
 
+[1.3.0]: https://github.com/Karlderkarl/PRD-to-automation/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/Karlderkarl/PRD-to-automation/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/Karlderkarl/PRD-to-automation/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/Karlderkarl/PRD-to-automation/releases/tag/v1.0.0

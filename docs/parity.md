@@ -4,6 +4,8 @@ Release blocker: every rule below must have a location. A rule with no location 
 
 1.0.0 additionally fixes runtime defects of the origin pipeline template and adds two template rules (CHANGELOG, *Fixed* and *Changed*); no origin rule was dropped or weakened, so every row below still holds.
 
+1.3.0 changes no row: it widens M7 to the targets of symlinked governance files, makes the review pass rule an allowlist so `LGTM` cannot hide a finding, and makes `--issue` exit 1 on a blocked or failed task (CHANGELOG 1.3.0, contract 1.3.0). The new checks sit in `references/automate.md` (two checklist items) and `references/audit.md` Part B.
+
 1.2.0 changes no row: it adds the prompt-builder blueprint, the `REVIEW_B_ENABLED` toggle, and strictly read-only reviewers (CHANGELOG 1.2.0, contract 1.2.0).
 
 1.1.0 tightens rules and fixes further defects (CHANGELOG 1.1.0, contract 1.1.0). No row lost its location. Two rows changed meaning and say so: A21 and R27 (automate additionally writes one archive entry and, when drift is open, one *Governance Drift* line; the origin already sent the detail to the archive, 1.1.0 makes the boundary say it), and A4/A26 (a user's deliberate model or task-source pick is generated as chosen and recorded as open drift for govern, instead of stopping generation).

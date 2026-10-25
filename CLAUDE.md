@@ -47,7 +47,7 @@ A mode loads only the references it needs; `SKILL.md` names them per mode. Front
 - Uncertainty markers: `[NEEDS PRD CLARIFICATION]`, `[NEEDS CODEBASE DISCOVERY]`, `[USER DECISION REQUIRED]`, `[GOVERNANCE DRIFT]`, `[NEEDS GOVERNANCE]`. Priority levels **Critical** / **Required** / **Advisory**, only where they sharpen real stakes. Both are defined in `contract.md`.
 - **Link, don't duplicate**: prompts and references tell agents to *read* the governance files rather than copying them; mode references point to `contract.md` instead of repeating it.
 - Cross-mode references are mode switches ("switch to govern mode"), never "install skill X". The origin skill names may appear only as provenance.
-- The blueprints `auto-develop-template.md`, `prompt-builders.md`, `task-list-template.md`, `extraction-checklist.md` and the five governance templates are carried over from the origins; the only changes are the rewritten cross-skill references and the changelogged fixes and additions (1.0.0, 1.1.0, 1.2.0). Keep it that way unless the change is a deliberate, changelogged behaviour change.
+- The blueprints `auto-develop-template.md`, `prompt-builders.md`, `task-list-template.md`, `extraction-checklist.md` and the five governance templates are carried over from the origins; the only changes are the rewritten cross-skill references and the changelogged fixes and additions (1.0.0, 1.1.0, 1.2.0, 1.3.0). Keep it that way unless the change is a deliberate, changelogged behaviour change.
 - Skill text and README stay English. `docs/PRD.md` and internal notes may be German; the task titles in `examples/refact-todo.md` are German because the fixture is verbatim origin content.
 - Lowercase-hyphenated Markdown filenames, LF line endings (enforced by `.gitattributes`).
 

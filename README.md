@@ -86,7 +86,7 @@ docs/parity.md                     every rule of the origin skills and where it 
 | Pipeline | a Bash script generated per project | a versioned Node engine, wrapper in the project |
 | Harness file | `CLAUDE.md` | `SYSTEM.md` and `.pi/APPEND_SYSTEM.md` |
 | Contract | prose sections in `AGENTS.md` / `CLAUDE.md` | YAML block `pipeline-contract` in `AGENTS.md` |
-| Review | Reviewer A/B, fix loop, refactor pass | three reviewers, controller, master, multi-provider |
+| Review | Reviewer A/B, fix loop, refactor pass | three reviewers, master review, multi-provider recommended (pi 1.3.3; no controller since pi 1.3.0) |
 | MEMORY.md | the implement step writes the "Next Up" line, the memory step writes the archive | only the engine writes, model roles never |
 
 Neither replaces the other; pick the one for your harness.
