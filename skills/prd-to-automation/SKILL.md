@@ -3,7 +3,7 @@ name: prd-to-automation
 description: "Turn a PRD into project governance (SOUL.md, AGENTS.md, CLAUDE.md, MEMORY.md), turn that governance into a project-tailored, stack-agnostic auto-develop pipeline script, and audit both for drift. Use when bootstrapping or refreshing governance from a PRD, generating or syncing an auto-develop.sh from existing governance, or checking governance and pipeline drift, including dry-running a generated script. Do not trigger merely because a repository contains an AGENTS.md; the user must ask for governance, automation, or an audit of them."
 license: MIT
 metadata:
-  version: 1.2.0
+  version: 1.3.0
 ---
 
 # PRD to Automation

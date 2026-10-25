@@ -75,13 +75,16 @@ Check the script's safety and invariants as well, and report deviations as **Cri
 - privileged values (`bypassPermissions`, `danger-full-access`, an unconditional merge) appear as defaults instead of behind `--unattended` / `--auto-merge` and `confirm_privileged_mode`
 - `eval` is used on project commands or on the `{TARGET}` value, or the `{TARGET}` allowlist sanitisation is missing
 - the checkpoint commit is not gated on a non-empty code diff; failure paths use a bare `git checkout` instead of discarding work and returning to the base branch
-- critical steps (issue or task reads, checkout, checkpoint, amend, push and PR where the variant has them, reviewer/fixer/refactor/check-fix/memory runners) rely on `set -e` inside `process_issue` (`process_task` in the task-list variant) instead of explicit guards
-- reviewers can change the working tree unnoticed (the before/after comparison must include `MEMORY.md`), a reviewer runner inherits `--unattended` or has edit or shell tools, or the pipeline commits without verifying that `SOUL.md`, `AGENTS.md`, `CLAUDE.md` are unchanged (`references/contract.md` M7)
+- critical steps (issue or task reads, checkout, checkpoint, amend, push and PR where the variant has them, reviewer/fixer/refactor/check-fix/memory runners) rely on `set -e` inside `process_issue` (the task-list variant keeps that name) instead of explicit guards
+- reviewers can change the working tree unnoticed (the before/after comparison must include `MEMORY.md`), a reviewer runner inherits `--unattended` or has edit or shell tools, or the pipeline commits without verifying that `SOUL.md`, `AGENTS.md`, `CLAUDE.md` are unchanged (`references/contract.md` M7), or (header contract 1.3.0 or later) that check ignores the in-repository files a symlinked governance file points to, or a governance file not tracked on the base (no startup hash)
 - `{TARGET}` is substituted unquoted, a target starting with `-` or `#` is accepted, or exit status 126/127 counts as RED (`references/contract.md` section 5)
 - `FROZEN_TARGETED_TEST_TARGET`, `TARGETED_TEST_FILE`, `TEST_GATE_ACTIVE` are not reset per task
 - the refactor pass runs before the correctness checkpoint, or keeps a round whose re-review was not clean
+- (header contract 1.3.0 or later) the review pass rule accepts text after `LGTM` on its line, or a later line that is neither `ADVISORY:` nor `FINDINGS: 0`, or evaluates the verdict through a negated pipeline (SIGPIPE under `pipefail` reads as a pass), so a finding can hide behind the `LGTM`
 
-Report as **Advisory**: the implementer runs under `--permission-mode default` while the project has no tool allowlist (`.claude/settings.json` `permissions.allow` or `--allowedTools`); headless runs then change nothing.
+The rules marked *header contract 1.3.0 or later* do not apply to an older script: report them once, together, as an **Advisory** "contract 1.3.0 adds checks; regenerate via automate Sync", never as Critical drift.
+
+Report as **Advisory**: (header contract 1.3.0 or later) `--issue` on a blocked or failed task exits 0, so a caller cannot tell it was not done. Also Advisory: the implementer runs under `--permission-mode default` while the project has no tool allowlist (`.claude/settings.json` `permissions.allow` or `--allowedTools`); headless runs then change nothing.
 
 ## Part C: Validation
 

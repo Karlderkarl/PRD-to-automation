@@ -37,7 +37,7 @@ Signatures are exactly those of the call sites in `auto-develop-template.md`. "N
 ## What each prompt must achieve
 
 - **Test authoring (RED).** Built only when the targeted gate is available (eligible task + `TARGETED_TEST_CMD`). It writes the failing test *before* any implementation so the gate can prove a red→green *transition*. It is the **only** place "fails for the right reason" is enforced: the stack-agnostic gate sees only a non-zero exit and cannot tell an assertion failure from a syntax/import/collection error. The pipeline then requires a non-zero (RED) result, freezes that target for the rest of the task, and reruns the same target after implementation. For `required`, a missing, invalid or already green target fails the issue; for `preferred` an unresolved targeted-test failure stays advisory, and when the ordinary checks are green the pipeline does not mutate code to chase the optional green. It never implements behavior and never writes `MEMORY.md`.
-- **Review.** Read-only. The output format is stated explicitly and matches the script's pass rule exactly: **either** `LGTM` alone on the first line, optionally followed by `ADVISORY: <note>` lines, **or** numbered blocking findings `N. [CRITICAL|HIGH|MEDIUM|LOW] file:line - description` ending with `FINDINGS: <count>`, never both. `run_review` strips markdown decoration per line and passes only when (1) the runner exited 0, (2) the first decisive line (the first line that is `LGTM` or a numbered finding) is `LGTM` alone or `LGTM` followed by a separator (`. ! : ; , ( -`), and (3) no line anywhere is a numbered finding (`^[0-9]+[.)]`). So `LGTM`, `**LGTM**`, `LGTM (no changes)` and `LGTM` + `ADVISORY:` lines pass; `LGTM must not be granted`, `LGTM? Not yet.`, an empty reply, findings only, and `LGTM` plus any numbered line fail. The `ADVISORY:` channel is what keeps `preferred` from collapsing into `required`: missing tests under `required` are blocking numbered findings, under `preferred` advisory lines.
+- **Review.** Read-only. The output format is stated explicitly and matches the script's pass rule exactly: **either** `LGTM` alone on the first line, optionally followed by `ADVISORY: <note>` lines, **or** numbered blocking findings `N. [CRITICAL|HIGH|MEDIUM|LOW] file:line - description` ending with `FINDINGS: <count>`, never both. `run_review` strips markdown decoration per line, drops blank lines, and passes only when (1) the runner exited 0, (2) the first line is exactly `LGTM`, optionally with trailing `.` / `!` or `(no changes)`, and (3) every later line starts with `ADVISORY:` or is `FINDINGS: 0`. This is an allowlist: any other text fails, whatever shape a finding takes. So `LGTM`, `**LGTM**`, `LGTM.`, `LGTM (no changes)`, `LGTM` + `ADVISORY:` lines and `LGTM` + `FINDINGS: 0` pass; `LGTM must not be granted`, `LGTM - except 1. …`, `LGTM? Not yet.`, an empty reply, findings only, a preamble before `LGTM`, and `LGTM` plus any other line (a numbered finding, `**FINDINGS:** 2`, `+ [HIGH] …`, a table row) fail. The `ADVISORY:` channel is what keeps `preferred` from collapsing into `required`: missing tests under `required` are blocking numbered findings, under `preferred` advisory lines.
 - **Fix.** Overwriting the one Next Up line (never appending) is what makes the no-op fix detection work: a fix cycle that changes nothing but that line hashes identically (`code_hash` excludes `MEMORY.md`).
 - **Refactor.** Behavior-preserving simplification only, and **making no change when the code is already clean is the contract**: that is how the script detects convergence (unchanged `code_hash`) and stops the refactor loop.
 - **Memory update.** The only step that records completed work, and it writes the archive per the governance memory rules. `fix_rounds` (the correctness-pass review count; `> 1` means a fix actually happened) and `refactor_rounds` (accepted refactor rounds; `> 0` means the refactor pass changed code) are distinct: a task can have several delivered review rounds purely from accepted refactor re-reviews without any "last fix", so each clause is emitted only when its own count says so, and the prompt says explicitly when *not* to mention one. It forbids editing `status:` (local task list); the pipeline flips it afterwards so the flip lands in the same commit.
@@ -93,8 +93,13 @@ prompt_test() {  # <impl|fix|review>; only for a test-eligible task
 prompt_next_up() {  # <status line>; implement/fix/refactor (contract M2)
   printf -- '- Read the Update Rules in MEMORY.md, then in its "Next Up" section OVERWRITE (never append) the ONE status line for this task with: %s\n' "$1"
   printf '%s\n' '- Do NOT write "Completed Work" or the archive: the pipeline records completed work after review.'; }
-prompt_m7() {  # every write-capable prompt (contract M7)
-  printf '%s\n' '- Do NOT modify SOUL.md, AGENTS.md, or CLAUDE.md.'
+prompt_m7() {  # every write-capable prompt (contract M7); names symlink targets from GOV_PATHS too
+  local p list=""; local -A seen=()
+  for p in SOUL.md AGENTS.md CLAUDE.md ${GOV_PATHS[@]+"${GOV_PATHS[@]}"}; do
+    [[ -n "${seen[$p]+x}" ]] && continue
+    seen[$p]=1; list+="${list:+, }$p"
+  done
+  printf -- '- Do NOT modify these governance files (symlink targets included): %s.\n' "$list"
   [[ -z "${TASK_FILE:-}" ]] || printf -- '- Do NOT edit the status: field in %s; the pipeline owns it.\n' "$TASK_FILE"
   printf '%s\n' '- Save all files. Do NOT commit: the pipeline owns the commit.'; }
 
@@ -155,9 +160,9 @@ build_review_prompt() {  # <label> <issue> <title> <body> <diff> <outfile>
 
 ## Output
 Reply in exactly ONE of these two forms, never both:
-- Pass: `LGTM` alone on the first line, optionally followed by non-blocking notes, one per line, each starting with `ADVISORY:`. No numbered lines.
-- Findings: a numbered list of BLOCKING findings, one per line, `N. [CRITICAL|HIGH|MEDIUM|LOW] file:line - description`, ending with `FINDINGS: <count>` (blocking findings only). Do not write LGTM in this form.
-A reply that contains LGTM and any numbered line fails the review.
+- Pass: `LGTM` alone on the first line (nothing else on that line), optionally followed by non-blocking notes, one per line, each starting with `ADVISORY:`. No numbered lines, no FINDINGS line, no summary.
+- Findings: a numbered list of BLOCKING findings, one per line, `N. [CRITICAL|HIGH|MEDIUM|LOW] file:line - description` with N replaced by 1, 2, 3, ..., ending with `FINDINGS: <count>` (blocking findings only). Do not write LGTM in this form.
+In the pass form every line after LGTM must start with ADVISORY:. Any other line, any text after LGTM on its line, and any text before LGTM fails the review.
 EOF
   } > "$6"; }
 
@@ -249,7 +254,7 @@ build_check_fix_prompt() {  # <issue> <check_output> <outfile>
 ## Generation rules
 
 - Insert the blueprint unchanged and fill only its placeholders; a project-specific wording change is a change to this file, not to one script. `automate` Sync regenerates `{{GOVERNANCE_REVIEW_FOCUS}}` so reviewers never enforce stale rules; keep it short.
-- Every write-capable prompt ends with `prompt_m7`: no edits to `SOUL.md` / `AGENTS.md` / `CLAUDE.md`, no commit, and (local task list) no edit of `status:`. This enforces the skill boundaries inside the autonomous loop: the pipeline writes only `MEMORY.md` + generated artifacts, corrections route through the govern mode, and the pipeline owns every commit (it amends the issue commit right after the memory step, so a stray agent commit would corrupt that flow).
+- Every write-capable prompt ends with `prompt_m7`: no edits to `SOUL.md` / `AGENTS.md` / `CLAUDE.md` or to the in-repo files their symlinks point to (it lists `GOV_PATHS`, so the agent is told about `docs/soul.md` behind `SOUL.md -> docs/soul.md` instead of losing approved work to the M7 check), no commit, and (local task list) no edit of `status:`. This enforces the skill boundaries inside the autonomous loop: the pipeline writes only `MEMORY.md` + generated artifacts, corrections route through the govern mode, and the pipeline owns every commit (it amends the issue commit right after the memory step, so a stray agent commit would corrupt that flow).
 - The code-writing prompts (implement, fix, check-fix, refactor, test authoring) tell the agent to **read SOUL.md and AGENTS.md** (coding standards; prohibited actions and role boundaries). Implement, fix and refactor write the one Next Up line through `prompt_next_up`, which reads MEMORY.md's Update Rules first; the memory prompt reads them too. Omitting AGENTS.md lets the agent miss its constraints (see `automate.md` Step 4).
 - Keep the safety rule of the blueprint in every change: untrusted values only as `printf` arguments or `cat`, static text only in quoted heredocs or single quotes, never `eval`, never an unquoted heredoc. Prompts go to files and reach the runner on stdin, never as CLI arguments.
 - The single-status-line / overwrite / archive rules follow the governance memory policy (contract M2/M3); do not soften "OVERWRITE (never append)" or "make NO changes at all".
