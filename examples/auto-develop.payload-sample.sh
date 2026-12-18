@@ -11,7 +11,9 @@
 #
 #  NOTE: this is a pre-refactor-pass snapshot. The skill has since gained a
 #  second, refactor pass (review_until_pass + refactor_stage, --no-refactor /
-#  --max-refactor-rounds). This fixture is intentionally NOT re-synced; for the
+#  --max-refactor-rounds), marks issue text as untrusted in every prompt, and has
+#  budgets plus a time limit per model call (--max-runtime, --max-tokens,
+#  --call-timeout). This fixture is intentionally NOT re-synced; for the
 #  current pipeline shape see
 #  skills/prd-to-automation/references/auto-develop-template.md.
 #

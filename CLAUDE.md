@@ -40,6 +40,7 @@ A mode loads only the references it needs; `SKILL.md` names them per mode. Front
 - **Boundary**: automate writes only `MEMORY.md` (the *Current State* line, plus one *Governance Drift* line when drift is open), one entry in `memory/completed-phases.md`, and the generated artifacts, and never edits `SOUL.md` / `AGENTS.md` / `CLAUDE.md`; corrections go through govern. At runtime the generated pipeline verifies before every commit that those three files are unchanged, and a reviewer that changes the working tree fails the task. audit writes nothing. automate never starts without all four governance files and never runs the real loop.
 - **Deterministic resolution**: skill routing and test eligibility come only from explicit `label:` / `title:` matchers, resolved once per task without filesystem, registry, network, or semantic search, and logged. Ambiguity injects nothing. `except` beats `include`; inert sets fail safe to `off`, never "test every task". The gate is a targeted red→green proof, not a no-regression gate; `required` may block, `preferred` never does. `{TARGET}` is allowlist-sanitised, may not start with `-` or `#`, is substituted shell-quoted, and runs via `bash -c`, never `eval`; exit 126/127 is never RED. A dead `include` matcher keeps the allowlist base; `label:` matchers are dead on label-less task sources.
 - **Safe defaults**: `bypassPermissions`, `danger-full-access`, and auto-merge are never defaults anywhere, including the fixtures. `--unattended` widens only the implementer; reviewers always run read-only. The privileged values sit behind `--unattended` / `--auto-merge` and the runtime `confirm_privileged_mode` gate (lists privileges, prompts `[y/N]`, skipped by `--dry-run` / `--yes`, refuses without a TTY); the tmux re-exec propagates the opt-in plus `--yes`. Headless `claude -p` cannot answer permission prompts, so the generated run guide tells the operator to pre-allow the implementer's tools; `--unattended` is never presented as the fix for that.
+- **Untrusted task text and budgets** (contract section 7): issue title and body reach a prompt only through `prompt_task`; every model call goes through `model_call` (budgets, time limit, token usage), never a runner directly; unknown token usage is never 0 and stops the run. The JSON is read with awk, because `jq` is not a dependency.
 - **Stack-agnostic**: checks come verbatim from the target project's `CLAUDE.md` into `CHECKS=()`; an empty array is a valid no-op. Do not reintroduce `package.json` guards or a default package manager.
 
 ## Authoring conventions
@@ -47,7 +48,7 @@ A mode loads only the references it needs; `SKILL.md` names them per mode. Front
 - Uncertainty markers: `[NEEDS PRD CLARIFICATION]`, `[NEEDS CODEBASE DISCOVERY]`, `[USER DECISION REQUIRED]`, `[GOVERNANCE DRIFT]`, `[NEEDS GOVERNANCE]`. Priority levels **Critical** / **Required** / **Advisory**, only where they sharpen real stakes. Both are defined in `contract.md`.
 - **Link, don't duplicate**: prompts and references tell agents to *read* the governance files rather than copying them; mode references point to `contract.md` instead of repeating it.
 - Cross-mode references are mode switches ("switch to govern mode"), never "install skill X". The origin skill names may appear only as provenance.
-- The blueprints `auto-develop-template.md`, `prompt-builders.md`, `task-list-template.md`, `extraction-checklist.md` and the five governance templates are carried over from the origins; the only changes are the rewritten cross-skill references and the changelogged fixes and additions (1.0.0, 1.1.0, 1.2.0, 1.3.0). Keep it that way unless the change is a deliberate, changelogged behaviour change.
+- The blueprints `auto-develop-template.md`, `prompt-builders.md`, `task-list-template.md`, `extraction-checklist.md` and the five governance templates are carried over from the origins; the only changes are the rewritten cross-skill references and the changelogged fixes and additions (1.0.0, 1.1.0, 1.2.0, 1.3.0, 1.4.0). Keep it that way unless the change is a deliberate, changelogged behaviour change.
 - Skill text and README stay English. `docs/PRD.md` and internal notes may be German; the task titles in `examples/refact-todo.md` are German because the fixture is verbatim origin content.
 - Lowercase-hyphenated Markdown filenames, LF line endings (enforced by `.gitattributes`).
 
@@ -57,9 +58,11 @@ A mode loads only the references it needs; `SKILL.md` names them per mode. Front
 
 ## Commands
 
-There is no build, lint, or test toolchain. The only checks:
+There is no build toolchain. The checks:
 
 ```bash
+bash tests/run.sh                                                    # renders the template and runs it against mocked claude/codex/gh (a few minutes)
+bash tests/run.sh "token budget"                                     # only the tests whose name contains the text
 bash -n examples/auto-develop.payload-sample.sh                      # syntax-check the fixture
 shellcheck examples/auto-develop.payload-sample.sh                   # lint it (clean as of 1.0.0)
 python <skill-creator>/scripts/quick_validate.py skills/prd-to-automation   # frontmatter validation

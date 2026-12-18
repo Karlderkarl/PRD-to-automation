@@ -53,6 +53,20 @@ or pass `--allowedTools` in the implementer's runner line. Scope the `Bash(...)`
 
 A dependent task waits until its dependency is merged into the base branch, so a batch run without `--auto-merge` processes independent tasks only.
 
+### Issue text is untrusted input
+
+The label (for example `agent:auto`) is the only filter in front of an issue, and its text can still be edited after it was labelled. Whoever can do that can try to steer the implementer. The pipeline marks title and body as data without authority in every prompt, keeps reviewers read-only, and checks the governance files before each commit. That lowers the risk; it does not remove it. Restrict who can label and edit issues, read them before a run, and be especially careful with `--unattended`, where the implementer asks for no approval.
+
+### Budgets
+
+| Flag | Effect |
+|---|---|
+| `--max-runtime <minutes>` | runtime budget per task (default: none) |
+| `--max-tokens <n>` | token budget per task, all input including cached input plus output (default: none; `claude` and `codex` runners only) |
+| `--call-timeout <minutes>` | time limit for one model call (default: 120, `0` = off) |
+
+Both budgets are checked before every model call; a running call may overrun. If a budget ends after the checkpoint commit, the task branch is kept without a PR for you to finish. If the usage of a call is unknown (it failed, timed out, or did not report it), the run stops instead of counting it as 0.
+
 ## Repository layout
 
 ```
@@ -70,6 +84,7 @@ skills/prd-to-automation/
     task-list-template.md, extraction-checklist.md
                                    pipeline blueprints (automate)
   agents/openai.yaml               Codex metadata
+tests/                             runs the generated pipeline against mocked CLIs (tests/run.sh)
 examples/                          read-only fixtures: a generated script and a local task list
 docs/PRD.md                        the PRD this repository was built from (German)
 docs/parity.md                     every rule of the origin skills and where it lives now

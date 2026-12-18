@@ -4,6 +4,8 @@ Release blocker: every rule below must have a location. A rule with no location 
 
 1.0.0 additionally fixes runtime defects of the origin pipeline template and adds two template rules (CHANGELOG, *Fixed* and *Changed*); no origin rule was dropped or weakened, so every row below still holds.
 
+1.4.0 changes no row: it adds the script-side rules S1 to S3 (untrusted task text, budgets, time limit per model call; CHANGELOG 1.4.0, contract 1.4.0 section 7). The new checks sit in `references/automate.md` (three checklist items) and `references/audit.md` Part B.
+
 1.3.0 changes no row: it widens M7 to the targets of symlinked governance files, makes the review pass rule an allowlist so `LGTM` cannot hide a finding, and makes `--issue` exit 1 on a blocked or failed task (CHANGELOG 1.3.0, contract 1.3.0). The new checks sit in `references/automate.md` (two checklist items) and `references/audit.md` Part B.
 
 1.2.0 changes no row: it adds the prompt-builder blueprint, the `REVIEW_B_ENABLED` toggle, and strictly read-only reviewers (CHANGELOG 1.2.0, contract 1.2.0).

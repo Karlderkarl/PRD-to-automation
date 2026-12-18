@@ -24,6 +24,14 @@ itself performs no privileged operations. Of particular interest:
   changes the working tree fails the task. Patterns that could weaken that default (hardcoding a
   privileged mode, bypassing the gate, giving a reviewer write access, or letting the `tmux`
   re-exec auto-`--yes` without a prior foreground confirmation) are in scope.
+- **Issue and task text is untrusted input.** The eligibility label is the only filter, and the text can
+  be edited after labelling, so anyone who can do that can attempt prompt injection. The generated
+  prompts put title and body into an `<issue>` block that has no authority over the governance files
+  or the prompt, and `--unattended` prints a warning, because the implementer then acts without
+  approval prompts. This lowers the risk and does not remove it: restrict who can label and edit
+  issues, and read them before a run. Ways to break out of the block, to have issue text expanded by
+  the shell, or to get it into an instruction line are in scope; that a model may follow
+  instructions inside the block is a known limit.
 - `examples/auto-develop.payload-sample.sh` is a read-only sample that mirrors the same
   safe-by-default policy and must not be run in this repo.
 - The generated targeted-test gate substitutes a **model-authored** `{TARGET}` value into a command
@@ -59,5 +67,5 @@ The latest release is supported.
 
 | Version | Supported |
 |---|---|
-| 1.2.x | ✅ |
-| < 1.2 | ❌ |
+| 1.4.x | ✅ |
+| < 1.4 | ❌ |

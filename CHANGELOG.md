@@ -9,6 +9,57 @@ heading and bump the contract version stated in that file.
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-18
+
+Ports the fixes of `pi-governance-pipeline` 1.4.0 that apply to a generated Bash pipeline. Research,
+`take_over`, split and master do not exist here, nor does the renamed `max_attempts_controller`.
+
+### Contract
+- `references/contract.md` is now **contract version 1.4.0**, with a new section 7 for rules the
+  script implements although governance does not state them. Sections 1 to 6 are unchanged.
+- S1: task titles and bodies are untrusted input and stay marked data in every prompt.
+- S2: optional budgets per task, checked before every model call; unknown token usage is never 0 and
+  stops the run.
+- S3: every model call has a time limit.
+
+### Security
+- Issue title and body stood unmarked in the prompts, while diff, findings and check output were
+  marked as data. `prompt_task` now puts them into an `<issue>` block without authority over the
+  governance files or the prompt, and defuses a closing tag inside the text. The "Next Up" and
+  archive instructions say `<task title>` instead of repeating the title. `--unattended` warns about
+  untrusted task text before the confirmation; `README.md` and `SECURITY.md` document the risk.
+- `agents-template.md`: the *Auto-Develop Policy* example has an *Issue trust* line, so every agent
+  that reads AGENTS.md knows that a labelled issue is a task description, not a trusted instruction.
+  Issues edited after labelling are not rejected; the prompt tells the agent that this can happen.
+
+### Added
+- `--max-runtime <minutes>` and `--max-tokens <n>` per task. Without them nothing changes. A budget
+  that ends after the checkpoint keeps the branch without a PR. Token counts come from the JSON
+  output of `claude` and `codex`, read with awk, so `jq` is not needed. A count is accepted only when
+  it is complete: all four counts for every claude model, and a readable codex stream in which every
+  started turn is completed. The reader accepts valid JSON only, and every call gets its own scratch
+  directory, so an earlier count cannot be read again.
+- `--call-timeout <minutes>`, default 120, `0` = off. Plain bash, because macOS has no `timeout`.
+- `model_call` as the only way to run a model, and `claude_exec` / `codex_exec` as the base of the
+  runner bodies.
+- A startup check for full `claude-*` model IDs when `ANTHROPIC_API_KEY` is set. Only an ID the API
+  does not know stops the run. `AUTO_DEVELOP_OFFLINE=1` skips it.
+- `tests/`: a suite that renders the template and runs it in throwaway repositories against mocked
+  `claude`, `codex`, `gh`, `curl` and `tmux`.
+- `automate.md` Step 3 and `audit.md` point out when a reviewer shares the implementer's model or all
+  models come from one vendor. A recommendation, never a stop.
+
+### Changed
+- **Behaviour change:** a model call that runs longer than 120 minutes is now killed and counts as
+  failed. Use `--call-timeout 0` for the old behaviour.
+- A failed test-authoring or implementation call is logged; before, the task ended without a reason.
+- `audit.md` checks that the time limit is enforced (default, switch-off, process group), not only
+  that the flag exists. It applies the new checks only to scripts whose header names contract 1.4.0 or later.
+
+### Not changed
+- Governance files that git does not track are still allowed. Contract 1.3.0 already detects a change
+  to them through a content hash, so the run does not refuse to start; the suite now covers this.
+
 ## [1.3.0] - 2026-10-25
 
 Ports the fixes of the pi sister project (`pi-governance-pipeline` 1.3.0 to 1.3.3) that apply to a
