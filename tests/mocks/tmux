@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+# Mock: no session exists; the launch command is only recorded.
+[[ "$1" == has-session ]] && exit 1
+printf '%s\n' "$*" >> "$MOCK/tmux-args"

@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# Mock for the gh calls of the pipeline; issues live in $MOCK/issues/<n>.{title,body,labels,state}.
+set -euo pipefail
+field=""; prev=""; jq=""
+for a in "$@"; do [[ "$prev" == --json ]] && field="$a"; [[ "$prev" == --jq ]] && jq="$a"; prev="$a"; done
+case "$1 $2" in
+  "issue list") for f in "$MOCK"/issues/*.title; do basename "$f" .title; done ;;
+  "issue view")
+    if [[ "$field" == labels && "$jq" == *length* ]]; then echo 1
+    else cat "$MOCK/issues/$3.$field"; fi ;;
+  "pr list") echo 0 ;;
+  "pr create") echo "$*" >> "$MOCK/prs" ;;
+  *) echo "mock gh: unexpected: $*" >&2; exit 1 ;;
+esac

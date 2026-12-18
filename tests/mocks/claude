@@ -1,0 +1,58 @@
+#!/usr/bin/env bash
+# Mock for `claude -p` and `codex exec` (same file, see $0). No network, no model.
+# Finds out from the prompt which pipeline step it plays, logs it to $MOCK/calls, sources
+# $MOCK/on-<role> (a test's override) or runs the default action, then replies in the asked format.
+set -euo pipefail
+cli="$(basename "$0")"
+prompt="$(cat)"
+printf '%s\n' "$cli $*" >> "$MOCK/args"
+case "$prompt" in
+  "You are writing a FAILING test"*) role="test" ;;
+  "You are implementing "*) role=impl ;;
+  "You are fixing review findings"*) role=fix ;;
+  "You are refactoring "*) role=refactor ;;
+  "Update memory "*) role=memory ;;
+  "The implementation of "*"failing checks"*) role=checkfix ;;
+  "You are Reviewer A "*) role=reviewA ;;
+  "You are Reviewer B "*) role=reviewB ;;
+  *) role=unknown ;;
+esac
+echo "$role" >> "$MOCK/calls"
+nth="$(grep -c "^$role\$" "$MOCK/calls")"       # this is the nth call of this role
+reply="done"; rc=0; is_error=false; usage=full; in_tok=3; out_tok=7   # 10 tokens per call
+export nth
+if [[ -f "$MOCK/on-$role" ]]; then
+  # shellcheck disable=SC1090
+  source "$MOCK/on-$role"
+else
+  case "$role" in
+    test) printf 'grep -q feature app.txt\n' > feature-test.sh
+          echo feature-test.sh > "$(sed -n 's/.*for this test to \(.*targeted-test.txt\) (first line.*/\1/p' <<< "$prompt")" ;;
+    impl) echo feature >> app.txt; echo "- next up" >> MEMORY.md ;;
+    memory) echo "- done" >> memory/completed-phases.md ;;
+    reviewA|reviewB) reply="LGTM" ;;
+  esac
+fi
+if [[ "$cli" == codex ]]; then
+  msg=""; json=false; prev=""
+  for a in "$@"; do
+    [[ "$prev" == --output-last-message ]] && msg="$a"
+    [[ "$a" == --json ]] && json=true
+    prev="$a"
+  done
+  printf '%s\n' "$reply" > "$msg"
+  if [[ "$json" == true ]]; then
+    echo '{"type":"thread.started","thread_id":"x"}'
+    echo '{"type":"turn.started"}'
+    echo '{"type":"item.completed","item":{"type":"agent_message","text":"\"turn.completed\" {\"usage\""}}'
+    if [[ "$usage" != partial ]]; then
+      echo "{\"type\":\"turn.completed\",\"usage\":{\"input_tokens\":$in_tok,\"cached_input_tokens\":1,\"output_tokens\":$out_tok}}"
+    else echo "{\"type\":\"turn.completed\",\"usage\":{\"input_tokens\":$in_tok}}"; fi
+    if [[ "$usage" == cut ]]; then printf '{"type":"turn.sta'; fi
+  else echo "1. [HIGH] noise on stdout that must never reach the verdict"; fi
+elif [[ " $* " == *" --output-format json "* ]]; then
+  esc="${reply//\\/\\\\}"; esc="${esc//\"/\\\"}"; esc="${esc//$'\n'/\\n}"
+  out=",\"outputTokens\":$out_tok"; [[ "$usage" == full ]] || out=""
+  echo "{\"type\":\"result\",\"is_error\":$is_error,\"result\":\"$esc\",\"modelUsage\":{\"claude-x-1.5\":{\"inputTokens\":$in_tok,\"cacheReadInputTokens\":0,\"cacheCreationInputTokens\":0$out}}}"
+else printf '%s\n' "$reply"; fi
+exit "$rc"

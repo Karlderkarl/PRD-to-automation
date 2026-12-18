@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# Mock for the model ID check: logs its arguments, answers with $MOCK/curl-reply.
+cat > "$MOCK/curl-stdin"
+printf '%s\n' "$*" >> "$MOCK/curl-args"
+cat "$MOCK/curl-reply"
