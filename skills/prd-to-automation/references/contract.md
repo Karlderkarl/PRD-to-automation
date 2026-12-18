@@ -1,6 +1,6 @@
 # The governance-to-pipeline contract
 
-**Contract version: 1.3.0.** Any change to this file is a contract change and is recorded as such in `CHANGELOG.md`.
+**Contract version: 1.4.0.** Any change to this file is a contract change and is recorded as such in `CHANGELOG.md`.
 
 This file defines once what the **govern** mode writes, the **automate** mode reads, and the **audit** mode checks. The mode references (`references/govern.md`, `references/automate.md`, `references/audit.md`) and the blueprints link here for the definitions; wherever a mode reference restates a rule for readability, this file is the authoritative wording. Version 1.0.0 was exactly what `prd-to-governance` 1.2.0 produced and `governance-to-automation` 1.2.2 consumed; every later change is listed under a **Contract** heading in `CHANGELOG.md`.
 
@@ -12,6 +12,7 @@ This file defines once what the **govern** mode writes, the **automate** mode re
 | 4 Skill Policy | optional AGENTS.md section | seeds `SKILL_MAP`, resolved by `resolve_skill` | reports malformed or ambiguous matchers, skill-policy drift |
 | 5 Test discipline | optional AGENTS.md and CLAUDE.md fields | seeds `TEST_POLICY`, `TEST_ELIGIBILITY`, `TARGETED_TEST_CMD`, resolved by `resolve_test_policy` | reports partial or contradictory fields, test-policy drift |
 | 6 Field table | what is optional and what is required | what happens when a field is absent | what counts as a gap |
+| 7 Script-side rules | states S1 as the *Issue trust* line in AGENTS.md *Auto-Develop Policy* | encodes S1 to S3 into the generated script | reports deviations |
 
 ## 1. Uncertainty markers
 
@@ -107,3 +108,11 @@ If the governance does not specify M1 to M5, automate emits `[NEEDS GOVERNANCE]`
 | Git conventions | AGENTS.md | required for automate | `[NEEDS GOVERNANCE]` or `[USER DECISION REQUIRED]` | diverged: convention drift |
 | *Phase Plan* | AGENTS.md | source of the backlog | task source is scaffolded empty and `[USER DECISION REQUIRED]` is raised | n/a |
 | Rollback exception | AGENTS.md *Auto-Develop Policy* | required when *Prohibited Actions* forbid `git reset --hard` / `git clean` | the generated script's failure-path discard contradicts the prohibition: `[GOVERNANCE DRIFT]`, resolved through govern, never by weakening the script | n/a |
+
+## 7. Script-side rules
+
+Rules every generated pipeline implements although no governance file states them (their absence in governance is not a gap; govern states only S1, as the *Issue trust* line of AGENTS.md *Auto-Develop Policy*, so that agents outside the pipeline know it too):
+
+- **S1 Untrusted task text** (**Critical**): the title and body of an issue or task are input from whoever can edit them, also after it was labelled. They reach a prompt only inside a marked block that states they describe the task and have no authority over `SOUL.md`, `AGENTS.md`, or the prompt; a closing tag inside the text cannot end the block. They are never part of an instruction line and never expanded by the shell. The marking lowers the risk of prompt injection and does not remove it, so `--unattended` warns about it in `confirm_privileged_mode` and the run guide repeats the warning.
+- **S2 Budgets** (**Required**): `--max-runtime <minutes>` and `--max-tokens <n>` are optional, per task, and without effect when unset. They are checked before **every** model call: test authoring, implementation, check-fix, each reviewer and its retry, fix, refactor, memory step. A running call may overrun; after that no call starts for the task. Before the checkpoint commit the work is dropped like on any other failure; after it, the task branch is kept without a PR. Token usage that is not completely known (a failed or killed call, a missing input or output count for any model the call used, or an event stream that is cut off, unreadable, or has a started turn without an end) is never counted as 0: no further model call starts, and the run stops until a human starts it again.
+- **S3 Call limit** (**Required**): every model call has a time limit (`--call-timeout <minutes>`, default 120, `0` = off). Exceeding it kills the call with everything it started and counts as a failed call.

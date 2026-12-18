@@ -81,10 +81,13 @@ Check the script's safety and invariants as well, and report deviations as **Cri
 - `FROZEN_TARGETED_TEST_TARGET`, `TARGETED_TEST_FILE`, `TEST_GATE_ACTIVE` are not reset per task
 - the refactor pass runs before the correctness checkpoint, or keeps a round whose re-review was not clean
 - (header contract 1.3.0 or later) the review pass rule accepts text after `LGTM` on its line, or a later line that is neither `ADVISORY:` nor `FINDINGS: 0`, or evaluates the verdict through a negated pipeline (SIGPIPE under `pipefail` reads as a pass), so a finding can hide behind the `LGTM`
+- (header contract 1.4.0 or later) a task title or body reaches a prompt outside the `<issue>` block, or `--unattended` gives no warning about untrusted task text (`references/contract.md` S1)
+- (header contract 1.4.0 or later) a model runner is called without `model_call`, a budget flag is missing in `build_reexec_args`, or unknown token usage is counted as 0 or does not stop the run; unknown includes a model entry without counts and a cut-off event stream, and the count of an earlier call must not be readable when a call reports none (`references/contract.md` S2)
+- (header contract 1.4.0 or later) the time limit per model call is not enforced (`references/contract.md` S3). Passing `--call-timeout` on is not enough; check in the code that (a) the default is 120 minutes, (b) only `0` turns the limit off, (c) `model_call` starts the runner through the limiting function (`run_limited`), which compares the elapsed time while the call runs, (d) on expiry it kills the call's whole process group (`set -m`, `kill -- "-$pid"`, TERM then KILL), not only the direct child, and (e) it returns a failure status, never 0
 
-The rules marked *header contract 1.3.0 or later* do not apply to an older script: report them once, together, as an **Advisory** "contract 1.3.0 adds checks; regenerate via automate Sync", never as Critical drift.
+A rule marked *header contract X or later* does not apply to a script with an older header: report those rules once, together, as an **Advisory** "contract X adds checks; regenerate via automate Sync", never as Critical drift.
 
-Report as **Advisory**: (header contract 1.3.0 or later) `--issue` on a blocked or failed task exits 0, so a caller cannot tell it was not done. Also Advisory: the implementer runs under `--permission-mode default` while the project has no tool allowlist (`.claude/settings.json` `permissions.allow` or `--allowedTools`); headless runs then change nothing.
+Report as **Advisory**: (header contract 1.3.0 or later) `--issue` on a blocked or failed task exits 0, so a caller cannot tell it was not done. Also Advisory: the implementer runs under `--permission-mode default` while the project has no tool allowlist (`.claude/settings.json` `permissions.allow` or `--allowedTools`); headless runs then change nothing. Also Advisory: a reviewer uses the same model as the implementer, or all configured models come from one vendor. Judge by the model, not by the CLI or access path; a model whose vendor is unknown is no evidence of diversity. A single-model setup stays valid.
 
 ## Part C: Validation
 

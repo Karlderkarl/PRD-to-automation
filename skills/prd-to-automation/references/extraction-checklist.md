@@ -14,7 +14,7 @@ What to pull from each governance file to parameterize `auto-develop.sh`. Work t
 
 ## From AGENTS.md
 
-- [ ] **Roles** → implementation/reviewer role slots, any governance-suggested models or CLIs for those slots, and single-vs-dual review depth (`{{REVIEW_B_ENABLED}}`). Treat governance model names as defaults to confirm later, not as auto-binding output.
+- [ ] **Roles** → implementation/reviewer role slots, any governance-suggested models or CLIs for those slots, and single-vs-dual review depth (`{{REVIEW_B_ENABLED}}`). Treat governance model names as defaults to confirm later, not as auto-binding output. Note when a reviewer shares the implementer's model or all models come from one vendor (Advisory, `automate.md` Step 3).
 - [ ] **Git conventions** → `{{BASE_BRANCH}}`, branch pattern (the AGENTS.md pattern; the template's `issue-<n>-<slug>` is only the fallback), commit format, force-push/hook policy
 - [ ] **Prohibited actions** → the hard "do NOT" lines injected into every write-capable prompt + review focus
 - [ ] **Review rules** → reviewer focus split (A vs B), what counts as a blocking finding, read-only enforcement
@@ -66,6 +66,7 @@ PROJECT_NAME, ROLE_SLOTS, REVIEW_B_ENABLED, GOVERNANCE_MODEL_DEFAULTS, CONFIRMED
 BASE_BRANCH, TASK_SOURCE(+label/file), TASK_SOURCE_HAS_LABELS, CHECK_CMDS[], TOOLCHAIN_SETUP, MEMORY_FILE,
 ARCHIVE_FILE, REFERENCE_DOCS, GOVERNANCE_REVIEW_FOCUS (8-15 bullets),
 PERMISSION_MODE/SANDBOX (user opt-in), MAX_ROUNDS, MERGE_POLICY,
+MAX_RUNTIME / MAX_TOKENS / CALL_TIMEOUT (user choice, never from governance; defaults 0 / 0 / 120),
 ISSUE_SEED_PLAN, DETACHED_RUN_MODE,
 TEST_POLICY, TEST_ELIGIBILITY[], TARGETED_TEST_CMD,
 SKILL_MAP[] (AGENTS.md Skill Policy + user-approved local entries; empty only if both absent)
